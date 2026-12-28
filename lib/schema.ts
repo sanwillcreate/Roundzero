@@ -38,6 +38,7 @@ const line = z.string().trim().min(1).max(500);
 export const promptTurn = z.object({
   topic: line,
   followUp: z.boolean().optional(),
+  focus: z.enum(["workflow","engineering"]).optional(),
   question: line,
   plan: z.array(line).min(1).max(6),
 });

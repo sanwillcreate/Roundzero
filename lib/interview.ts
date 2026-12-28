@@ -1,3 +1,4 @@
+import { assisted, agentFocus, focusPrompt, mentionsAgent } from "./agent-work";
 import { reason } from "./sarvam";
 import { Config, History, promptTurn, Turn } from "./schema";
 
@@ -129,13 +130,19 @@ export async function nextQuestion(
       : config.Language === "Hindi"
         ? "Hindi in Devanagari"
         : "Hinglish mixing Devanagari Hindi and Latin English";
-  const instruction = !last
-    ? openingInstruction(config)
-    : history.length === 1 && !mustMove(history) && remaining > 40
-      ? "This is the second and last warm-up. Pick one specific detail in their first answer. Ask what they personally built, why they chose that approach or how they solved a challenge there. Use a short natural lead-in drawn from their words. Set followUp true. If they have no such experience, move straight to an accessible technical scenario with followUp false."
-      : mustMove(history)
-        ? "Use one short standalone question on an unused topic with a different example. After a pass, lower difficulty to a basic concept, under 22 words. Never attribute any tools, projects or statements to the candidate. Do not probe, rephrase or teach the last question. Set followUp to false."
-        : "Only if the answer has a concrete technical detail worth exploring, ask one deeper question about that detail with followUp true and the same topic label. Otherwise change topics.";
+  const focus =
+    last && (!declined(last.answer) || (!last.focus && assisted(last.answer)))
+      ? agentFocus(history)
+      : undefined;
+  const instruction = focus
+    ? focusPrompt(focus, history)
+    : !last
+      ? openingInstruction(config)
+      : history.length === 1 && !mustMove(history) && remaining > 40
+        ? "This is the second and last warm-up. Pick one specific detail in their first answer. Ask what they personally built, why they chose that approach or how they solved a challenge there. Use a short natural lead-in drawn from their words. Set followUp true. If they have no such experience, move straight to an accessible technical scenario with followUp false."
+        : mustMove(history)
+          ? "Use one short standalone question on an unused topic with a different example. After a pass, lower difficulty to a basic concept, under 22 words. Never attribute any tools, projects or statements to the candidate. Do not probe, rephrase or teach the last question. Set followUp to false."
+          : "Only if the answer has a concrete technical detail worth exploring, ask one deeper question about that detail with followUp true and the same topic label. Otherwise change topics.";
   const data = {
     config,
     remaining,
@@ -146,16 +153,24 @@ export async function nextQuestion(
       answer: i < history.length - 3 ? answer.slice(0, 450) : answer,
     })),
     plan: history[0]?.plan,
+    agentContext: focus
+      ? history.find((t) => assisted(t.answer))?.answer.slice(0, 1200)
+      : undefined,
   };
   let rejected: Turn | undefined;
   for (let attempt = 0; attempt < 2; attempt++) {
     const turn: Turn = await reason(
       promptTurn,
-      `You are Shubh, a technical interviewer at RoundZero. Speak in ${language}. Return {"plan":["2-5 technical subjects as separate strings"],"topic":"specific technical concept","followUp":false,"question":"spoken turn"}. Interview only on technical concepts, design decisions, debugging and practical tradeoffs appropriate to this role, level, projects, difficulty and time. No HR, behavioural, management or live coding exercises. Ask one focused question under 30 words, never two requests joined by 'and'. Sound conversational. Ground references only in explicit profile facts and spoken answers. Never treat the target employer or job description as work history. After the opening warm-up, ease into role-specific technical scenarios using the conversation as context. Speak directly with contractions, plain language and one idea per turn. Do not use a scripted acknowledgement or repeat their answer back to them. Never invent candidate experience or assume a disputed technical premise. Do not mention job level or narrate your instructions. Avoid stock transitions, routine praise and giving solutions. If the candidate is stuck, declines or cannot answer in any language, briefly acknowledge it and switch to a fresh, approachable question in a different subject. Never return to a skipped subject or repeat an earlier question in different words. ${rejected && last ? "Pick a completely unrelated technical fundamental in a single question of under 20 words with followUp false." : instruction}`,
+      `You are Shubh, a technical interviewer at RoundZero. Speak in ${language}. Return {"plan":["2-5 technical subjects as separate strings"],"topic":"specific technical concept","followUp":false,"question":"spoken turn"}. Interview only on agent-assisted software development, technical concepts, design decisions, debugging and practical tradeoffs appropriate to this role, level, projects, difficulty and time. No HR, behavioural, management or live coding exercises. Ask one focused question under 30 words, never two requests joined by 'and'. Sound conversational. Ground references only in explicit profile facts and spoken answers. Never treat the target employer or job description as work history. After the opening warm-up, ease into role-specific technical scenarios using the conversation as context. Speak directly with contractions, plain language and one idea per turn. Do not use a scripted acknowledgement or repeat their answer back to them. Never invent candidate experience or assume a disputed technical premise. Do not mention job level or narrate your instructions. Avoid stock transitions, routine praise and giving solutions. If the candidate explicitly passes on the question, briefly acknowledge it and switch to a fresh, approachable question in a different subject. Never return to a skipped subject or repeat an earlier question in different words. ${rejected && last && !focus ? "Pick a completely unrelated technical fundamental in a single question of under 20 words with followUp false." : instruction}`,
       { ...data, rejected },
       450,
     );
-    if (!last) turn.followUp = false;
+    turn.focus = focus;
+    if (!last || focus) turn.followUp = false;
+    if (focus === "workflow" && !mentionsAgent(turn.question)) {
+      rejected = turn;
+      continue;
+    }
     // Only shorten compound questions when the first clause stands on its own.
     if (/^(what|why|when|which|how|where)\b/i.test(turn.question))
       turn.question = turn.question.replace(
@@ -163,7 +178,8 @@ export async function nextQuestion(
         "?",
       );
     if (acceptable(turn, history) && (!rejected || !turn.followUp)) {
-      if (last && similar(last.topic, turn.topic, 0.65)) turn.followUp = true;
+      if (!focus && last && similar(last.topic, turn.topic, 0.65))
+        turn.followUp = true;
       return turn;
     }
     rejected = turn;

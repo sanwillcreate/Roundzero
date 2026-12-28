@@ -185,3 +185,37 @@ test("a short project name can lead into a contribution question", () => {
   assert.equal(mustMove([opening]), false);
   assert.equal(mustMove([{ ...opening, answer: "I don't know" }]), true);
 });
+import { assisted, agentFocus } from "../lib/agent-work";
+test("recognise agent use without assuming every API integration is agent-assisted", () => {
+  for (const text of [
+    "I vibe coded the site",
+    "I used Claude Code",
+    "I didn't write code, I used Codex",
+    "Maine Codex se banaya",
+    "मैंने क्लॉड की मदद ली",
+  ])
+    assert.equal(assisted(text), true, text);
+  for (const text of [
+    "I wrote the service myself",
+    "I didn't use Codex",
+    "I integrated the Claude API for search",
+  ])
+    assert.equal(assisted(text), false, text);
+});
+test("balance agent decisions with engineering, then resume ordinary interviewing", () => {
+  const h: import("../lib/schema").History = [
+    { ...previous, answer: "I vibecoded it with Codex and Claude" },
+  ];
+  for (const focus of [
+    "workflow",
+    "engineering",
+    "workflow",
+    "engineering",
+    "workflow",
+    "engineering",
+  ] as const) {
+    assert.equal(agentFocus(h), focus);
+    h.push({ ...previous, focus, answer: "I tested the result." });
+  }
+  assert.equal(agentFocus(h), undefined);
+});

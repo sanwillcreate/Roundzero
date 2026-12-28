@@ -40,3 +40,5 @@ All sessions are oral technical interviews. Say “I don’t know” or “skip�
 
 Run `node --env-file=.env.local --import tsx tests/transition.ts` for a paid, synthetic test of consecutive passes.
 Spoken responses, including uncertainty, remain in the transcript for evaluation.
+
+When candidates describe using coding agents, the interviewer alternates questions about directing and verifying agent work with practical engineering scenarios. After up to three such pairs it returns to ordinary adaptive questioning. A spoken pass still moves the conversation on. The evaluator considers the decisions demonstrated, without scoring the choice to use agents. Run `node --env-file=.env.local --import tsx tests/agents.ts` for the paid synthetic Codex and Claude conversation test.
