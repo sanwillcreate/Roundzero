@@ -19,15 +19,6 @@ export const options = {
     "Senior",
     "Lead / Managerial",
   ],
-  Format: [
-    "Mixed",
-    "HR",
-    "Behavioural",
-    "Technical conceptual",
-    "Resume and projects",
-    "Role-specific",
-    "Managerial",
-  ],
   Difficulty: ["Easy", "Moderate", "Challenging"],
   Language: ["English", "Hindi", "Hinglish"],
   Minutes: ["5", "10", "15", "20"],
@@ -38,7 +29,7 @@ export const config = z.object({
   description: z.string().max(3000),
   profile,
   Level: z.enum(options.Level),
-  Format: z.enum(options.Format),
+  Format: z.literal("Technical interview"),
   Difficulty: z.enum(options.Difficulty),
   Language: z.enum(options.Language),
   Minutes: z.enum(options.Minutes),
@@ -46,6 +37,7 @@ export const config = z.object({
 const line = z.string().trim().min(1).max(500);
 export const promptTurn = z.object({
   topic: line,
+  followUp: z.boolean().optional(),
   question: line,
   plan: z.array(line).min(1).max(6),
 });
@@ -67,7 +59,7 @@ export const report = z.object({
   reviews: z
     .array(
       z.object({
-        rating: z.enum(["Strong", "Developing", "Needs work"]),
+        rating: z.enum(["Strong", "Developing", "Needs work", "Skipped"]),
         quote: line,
         strength: line,
         gap: line,

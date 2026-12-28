@@ -55,3 +55,93 @@ test("missing tracking interrupts the timer and blinks ignore iris measurements"
   assert.equal(away([0.5, 0.5, 0.5, 0], [0.5, 0.5, 0.7, 0]), true);
   assert.equal(away([0.5, 0.5, 0.5, 0], [0.7, 0.5]), true);
 });
+import { declined, acceptable, mustMove } from "../lib/interview";
+import { fields, options } from "../lib/schema";
+const previous = {
+  topic: "Database indexing",
+  question: "How would you choose a database index?",
+  answer: "I don't know how to answer that.",
+  plan: ["Database indexing", "Caching"],
+};
+test("only technical interviews can be submitted", () => {
+  const settings = {
+    role: "Backend Developer",
+    Level: "Junior",
+    Minutes: "5",
+    Difficulty: "Moderate",
+    Language: "English",
+    profile: Object.fromEntries(fields.map((k) => [k, ""])),
+    company: "",
+    description: "",
+  };
+  assert.equal("Format" in options, false);
+  assert.equal(
+    config.safeParse({ ...settings, Format: "Mixed" }).success,
+    false,
+  );
+  assert.equal(
+    config.safeParse({ ...settings, Format: "Technical interview" }).success,
+    true,
+  );
+});
+test("spoken and manual passes retire the current topic", () => {
+  for (const answer of [
+    "I don’t know",
+    "Skip this please",
+    "[Skipped]",
+    "मुझे नहीं पता",
+    "Mujhe pata nahi hai",
+    "Can we move on?",
+  ]) {
+    assert.equal(declined(answer), true);
+    const h = [{ ...previous, answer }];
+    assert.equal(
+      acceptable(
+        { ...previous, question: "Which column should be indexed?" },
+        h,
+      ),
+      false,
+    );
+    assert.equal(
+      acceptable(
+        {
+          topic: "Caching",
+          question: "How do you invalidate a cache?",
+          plan: previous.plan,
+        },
+        h,
+      ),
+      true,
+    );
+  }
+});
+test("block repeated wording and consecutive probes", () => {
+  const answered = {
+    ...previous,
+    answer: "I would index the most selective column.",
+  };
+  assert.equal(mustMove([answered]), false);
+  assert.equal(
+    acceptable(
+      { ...previous, question: "How do you choose a database index?" },
+      [answered],
+    ),
+    false,
+  );
+  assert.equal(mustMove([{ ...answered, followUp: true }]), true);
+  assert.equal(mustMove([{ ...answered, answer: "Maybe an index" }]), true);
+});
+test("never credit a skipped answer with a made-up project", () => {
+  assert.equal(
+    acceptable(
+      {
+        topic: "Caching",
+        plan: previous.plan,
+        question:
+          "You mentioned using Redis. Which eviction policy would you choose?",
+      },
+      [previous],
+    ),
+    false,
+  );
+});

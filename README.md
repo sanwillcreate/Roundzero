@@ -33,3 +33,10 @@ Run `npm test`, `npm run check`, `npm run lint` and `npm run build`. For paid sm
 Enable the camera and look into the lens during the two-second lobby calibration. The browser runs [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker) with a [local model](https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task). Frames, landmarks and reminders stay in memory on the device. The camera stops on exit or interview completion.
 
 The app estimates changes in head and iris position relative to calibration. A three-second deviation shows one visual warning. Return for one second to reset. Tracking loss is reported separately. Warnings stop after four and never influence scoring or end a session. Lighting, glasses and camera placement affect accuracy. Use this only for practice.
+
+## Technical interview flow
+
+All sessions are oral technical interviews. Say “I don’t know” or “skip” to change subjects. The Skip question button discards the current unsent recording and records [Skipped] for review. A substantive answer can receive one deeper probe. The planner checks earlier topics and question wording before speech synthesis, with one regeneration attempt if a draft repeats. These checks are heuristic and cannot detect every paraphrase.
+
+Run `node --env-file=.env.local --import tsx tests/transition.ts` for a paid, synthetic test of consecutive passes.
+Manual skips remain visible in the report and are excluded from scores. If every question is manually skipped there is no assessment. Spoken responses, including uncertainty, remain in the transcript for evaluation.

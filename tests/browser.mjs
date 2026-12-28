@@ -85,6 +85,10 @@ try {
   console.log("testing");
   await page.getByText("Start interview", { exact: true }).click();
   await page.getByText("Listening", { exact: true }).waitFor();
+  const opening = await page.locator("article p").innerText();
+  await page.getByText("Skip question", { exact: true }).click();
+  await page.getByText("Listening", { exact: true }).waitFor();
+  assert.notEqual(await page.locator("article p").innerText(), opening);
   await page.waitForTimeout(5200);
   await page.getByText("End interview").click();
   await page.getByText("Preparation plan").waitFor();

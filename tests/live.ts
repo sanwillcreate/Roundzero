@@ -10,7 +10,7 @@ async function run() {
     Level: "Junior",
     Minutes: "5",
     Difficulty: "Moderate",
-    Format: "Mixed",
+    Format: "Technical interview",
     company: "",
     description: "",
     profile: Object.fromEntries(fields.map((k) => [k, ""])),

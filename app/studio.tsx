@@ -22,7 +22,7 @@ const initial: Config = {
   company: "",
   description: "",
   Level: "Fresher / Entry-level",
-  Format: "Mixed",
+  Format: "Technical interview",
   Difficulty: "Moderate",
   Minutes: "5",
   Language: "English",
@@ -150,7 +150,7 @@ export default function Studio({ limit }: { limit: number }) {
         {step === "home" ? (
           <nav>
             <a href="#workflow">How it works</a>
-            <a href="#formats">Interview types</a>
+
             <button onClick={() => move("setup")}>Get started ↗</button>
           </nav>
         ) : (
@@ -162,7 +162,7 @@ export default function Studio({ limit }: { limit: number }) {
       {step === "home" && (
         <>
           <section className="hero">
-            <small>✳　AI voice interviews　 /　 Sarvam AI</small>
+            <small>✳　Technical interviews　 /　 Sarvam AI</small>
             <h1>
               The interview
               <br />
@@ -231,12 +231,6 @@ export default function Studio({ limit }: { limit: number }) {
               </p>
             </div>
           </section>
-          <footer id="formats">
-            <h2>Interview types</h2>
-            {options.Format.map((x) => (
-              <span key={x}>{x}</span>
-            ))}
-          </footer>
         </>
       )}
       {step === "setup" && (
@@ -246,7 +240,7 @@ export default function Studio({ limit }: { limit: number }) {
             move("lobby");
           }}
         >
-          <small>01 / Interview setup</small>
+          <small>01 / Technical interview</small>
           <h2>What are you preparing for?</h2>
           <label>
             Target role
@@ -365,7 +359,7 @@ export default function Studio({ limit }: { limit: number }) {
           </p>
           <p>
             Wear headphones. Speak when you see Listening. A short pause submits
-            your answer. Use Interrupt to take the floor.
+            your answer. Say “I don’t know” or “skip” to move to a new topic.
           </p>
           <label>
             <input
@@ -468,7 +462,14 @@ export default function Studio({ limit }: { limit: number }) {
                 </button>
               )}
               {s.voice.listening && (
-                <button onClick={() => s.voice.finish()}>Finish answer</button>
+                <>
+                  <button className="link" onClick={() => s.skip()}>
+                    Skip question
+                  </button>
+                  <button onClick={() => s.voice.finish()}>
+                    Finish answer
+                  </button>
+                </>
               )}
               <button className="end" onClick={() => s.end()}>
                 End interview
