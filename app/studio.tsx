@@ -6,6 +6,7 @@ import { Brand, Shubh } from "./identity";
 import { Role, Progress, Background } from "./setup";
 import { Landing } from "./landing";
 import { Results } from "./results";
+import { ThemeToggle } from "./theme";
 import { Camera } from "./camera";
 import { Session } from "../lib/session";
 const initial: Config = {
@@ -209,17 +210,22 @@ export default function Studio({ limit }: { limit: number }) {
     <main className={step}>
       <header className="wrap spread">
         <Brand />
-        {step === "home" ? (
-          <nav>
-            <a href="#workflow">How it works</a>
-            <a href="#assessment">Assessment</a>
+        <nav>
+          {step === "home" && (
+            <>
+              <a href="#workflow">How it works</a>
+              <a href="#assessment">Assessment</a>
+            </>
+          )}
+          <ThemeToggle />
+          {step === "home" ? (
             <button onClick={() => move("role")}>Start practising</button>
-          </nav>
-        ) : (
-          <button className="plain" onClick={discard}>
-            Discard data
-          </button>
-        )}
+          ) : (
+            <button className="plain" onClick={discard}>
+              Discard data
+            </button>
+          )}
+        </nav>
       </header>
       {step === "home" && <Landing start={() => move("role")} />}
       {setup && (

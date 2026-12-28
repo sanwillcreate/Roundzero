@@ -7,6 +7,7 @@ for (const engine of [chromium, webkit]) {
       const page = await b.newPage({
         viewport: { width, height: 768 },
         reducedMotion: "reduce",
+        colorScheme: "dark",
       });
       page.setDefaultTimeout(10000);
       page.on("pageerror", (e) => console.log(e.message));
@@ -24,7 +25,16 @@ for (const engine of [chromium, webkit]) {
             fullPage: true,
           });
       }
+      const theme = () =>
+        page.evaluate(() => document.documentElement.dataset.theme);
+      assert.equal(await theme(), "dark");
       await inspect("home");
+      await page.getByRole("button", { name: "Switch to light mode" }).click();
+      assert.equal(await theme(), "light");
+      await page.reload();
+      assert.equal(await theme(), "light");
+      await page.getByRole("button", { name: "Switch to dark mode" }).click();
+      assert.equal(await theme(), "dark");
       await page.getByText("Start a mock interview", { exact: true }).click();
       await page.locator("#role").waitFor();
       await inspect("role");
@@ -39,6 +49,8 @@ for (const engine of [chromium, webkit]) {
       await inspect("background");
       await page.getByText("Continue to mic check").click();
       await inspect("check");
+      await page.getByRole("button", { name: "Switch to light mode" }).click();
+      assert.equal(await theme(), "light");
       await page.getByText("Back", { exact: true }).click();
       await page.getByText("Back", { exact: true }).click();
       assert.equal(
