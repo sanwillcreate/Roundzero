@@ -1,6 +1,6 @@
 import {z} from "zod"
 import {config,history,profile,fields,options} from "../../../lib/schema"
-import {call,reason,ServiceError,speak} from "../../../lib/sarvam"
+import {usage,call,reason,ServiceError,speak} from "../../../lib/sarvam"
 import {nextQuestion} from "../../../lib/interview"
 import {evaluate} from "../../../lib/evaluate"
 export const maxDuration=60
@@ -8,7 +8,17 @@ const limits=new Map<string,number>()
 let minute=0
 const fail=(error:string,status:number)=>Response.json({error},{status})
 export async function POST(req:Request){
- if(req.headers.get("origin") && new URL(req.headers.get("origin")!).host!==req.headers.get("host"))return fail("Origin rejected",403)
+ const meter={tokens:0,characters:0}
+ return usage.run(meter,async()=>{
+ const response=await handle(req)
+ response.headers.set("X-Tokens",String(meter.tokens))
+ response.headers.set("X-Characters",String(meter.characters))
+ response.headers.set("Cache-Control","no-store")
+ return response
+ })
+}
+async function handle(req:Request){
+ if(req.headers.has("origin") && !["https://","http://"].some(prefix=>req.headers.get("origin")===prefix+req.headers.get("host")))return fail("Origin rejected",403)
  const now=Math.floor(Date.now()/60000)
  if(now!==minute){limits.clear();minute=now}
  const ip=req.headers.get("x-real-ip")||"local"
