@@ -1,0 +1,47 @@
+import {chromium} from "playwright"
+import PDFDocument from "pdfkit"
+import {readFileSync} from "node:fs"
+import assert from "node:assert/strict"
+const pdf=new PDFDocument({font:"public/Noto.ttf"})
+const parts=[]
+pdf.on("data",b=>parts.push(b))
+const ready=new Promise(resolve=>pdf.on("end",resolve))
+pdf.text("Sample Candidate\nProjects: Built a Postgres payment service with unique transaction keys.\nSkills: SQL, TypeScript")
+pdf.end()
+await ready
+const browser=await chromium.launch({args:["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"]})
+try{
+const page=await browser.newPage()
+page.setDefaultTimeout(45000)
+page.on("pageerror",e=>console.log(e.message))
+page.on("response",r=>{if(r.url().includes("/api/"))console.log(r.status(),r.url())})
+await page.addInitScript(base64=>{
+ navigator.mediaDevices.getUserMedia=async()=>{
+ const ctx=new AudioContext(),out=ctx.createMediaStreamDestination()
+ const source=ctx.createBufferSource()
+ source.buffer=await ctx.decodeAudioData(Uint8Array.from(atob(base64),c=>c.charCodeAt(0)).buffer)
+ source.loop=true;source.connect(out);source.start()
+ return out.stream
+ }
+},readFileSync("/tmp/roundzero-answer.wav","base64"))
+await page.goto(process.env.TEST_URL||"http://localhost:3842")
+await page.getByText("Start a mock interview").click()
+await page.getByPlaceholder("Select or type your own role").fill("Backend Developer")
+await page.locator("summary").click()
+await page.locator('[type=file]').setInputFiles({name:"sample.pdf",mimeType:"application/pdf",buffer:Buffer.concat(parts)})
+await page.waitForFunction(()=>document.querySelectorAll("textarea")[1]?.value.length>0)
+await page.getByText("Continue to lobby").click()
+await page.locator('[type=checkbox]').check()
+await page.getByText("Test microphone").click()
+await page.getByText("Start interview",{exact:true}).click()
+await page.getByText("Listening",{exact:true}).waitFor()
+await page.waitForTimeout(5200)
+await page.getByText("End interview").click()
+await page.getByText("Preparation plan").waitFor()
+const download=page.waitForEvent("download")
+await page.getByText("Download PDF report").click()
+const file=await download
+assert.equal(file.suggestedFilename(),"RoundZero.pdf")
+await file.saveAs("/tmp/roundzero-test.pdf")
+console.log("Report downloaded")
+}catch(e){console.log(await page.locator("body").innerText());throw e}finally{await browser.close()}
