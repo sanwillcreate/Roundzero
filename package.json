@@ -1,0 +1,31 @@
+{
+  "name": "roundzero",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint app lib",
+    "check": "tsc --noEmit"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sanwillcreate/Roundzero.git"
+  },
+  "keywords": [],
+  "bugs": {
+    "url": "https://github.com/sanwillcreate/Roundzero/issues"
+  },
+  "homepage": "https://github.com/sanwillcreate/Roundzero#readme",
+  "dependencies": {
+    "jspdf": "^4.2.1",
+    "next": "^16.5.3",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "private": "true"
+}
