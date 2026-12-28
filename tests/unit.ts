@@ -32,3 +32,26 @@ test("reject invalid sessions and empty answers", () => {
 test("weight categories equally", () => {
   assert.equal(total({ scores: [{ score: 49 }, { score: 70 }] } as Report), 60);
 });
+import { Reminders, away } from "../lib/gaze";
+test("require sustained deviation and a return between four reminders", () => {
+  const r = new Reminders();
+  for (let i = 0; i < 5; i++) {
+    const t = i * 12000;
+    assert.equal(r.sample(t, true), false);
+    assert.equal(r.sample(t + 2900, true), false);
+    assert.equal(r.sample(t + 3000, true), i < 4);
+    assert.equal(r.sample(t + 9000, true), false);
+    r.sample(t + 10000, false);
+    r.sample(t + 11000, false);
+  }
+  assert.equal(r.count, 4);
+});
+test("missing tracking interrupts the timer and blinks ignore iris measurements", () => {
+  const r = new Reminders();
+  r.sample(0, true);
+  r.sample(2700, null);
+  assert.equal(r.sample(3100, true), false);
+  assert.equal(away([0.5, 0.5, 0.5, 0], [0.5, 0.5]), false);
+  assert.equal(away([0.5, 0.5, 0.5, 0], [0.5, 0.5, 0.7, 0]), true);
+  assert.equal(away([0.5, 0.5, 0.5, 0], [0.7, 0.5]), true);
+});

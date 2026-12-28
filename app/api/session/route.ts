@@ -98,6 +98,15 @@ async function handle(req: Request) {
     if (action !== "next" || h.length >= 20 || !remaining)
       return fail("Session complete", 400);
     const turn = await nextQuestion(c, h, remaining);
+    if (!h.length) {
+      const cue =
+        c.Language === "English"
+          ? "Please look into the camera while we talk. "
+          : c.Language === "Hindi"
+            ? "कृपया बातचीत के दौरान कैमरे की ओर देखें। "
+            : "Interview के दौरान please camera की तरफ़ देखिए। ";
+      turn.question = cue + turn.question;
+    }
     return Response.json({
       turn,
       audio: await speak(turn.question, c.Language),

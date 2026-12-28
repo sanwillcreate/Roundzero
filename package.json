@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "eslint app lib",
     "check": "tsc --noEmit",
-    "postinstall": "node -e \"require('fs').copyFileSync('node_modules/pdfjs-dist/build/pdf.worker.min.mjs','public/pdf.worker.min.mjs')\"",
+    "postinstall": "node scripts/assets.mjs",
     "test:live": "node --env-file=.env.local --import tsx tests/live.ts",
     "test:browser": "node tests/browser.mjs"
   },
@@ -23,6 +23,7 @@
   },
   "homepage": "https://github.com/sanwillcreate/Roundzero#readme",
   "dependencies": {
+    "@mediapipe/tasks-vision": "^1.5.0",
     "next": "^16.5.3",
     "pdfjs-dist": "^6.5.438",
     "pdfkit": "^0.21.0",

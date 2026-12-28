@@ -4,7 +4,7 @@ The interview before the interview. An oral interview practice app for English, 
 
 ## Local setup
 
-Use Node 24+ and npm. Run `npm ci`, copy `.env.example` to `.env.local`, add a Sarvam subscription key and run `npm run dev`. Open http://localhost:3000 with microphone access. Use headphones. No account, database or mock mode is required. Set MAX_MINUTES to 5, 10, 15 or 20 before building.
+Use Node 24+ and npm. Run `npm ci`, copy `.env.example` to `.env.local`, add a Sarvam subscription key and run `npm run dev`. Open http://localhost:3000 with camera and microphone access. Use headphones. No account, database or mock mode is required. Set MAX_MINUTES to 5, 10, 15 or 20 before building.
 
 For Vercel, import the private repository as a Next.js project, configure both variables server-side and redeploy. Use HTTPS. Verify the project supports 60-second functions. Keep deployment protection on for demos. Configure distributed throttling and provider spending limits before public access. The local rate limiter is per process and resets on cold starts.
 
@@ -26,4 +26,10 @@ Illustrative five-minute session before GST at observed pay-as-you-go rates, usi
 
 ## Tests
 
-Run `npm test`, `npm run check`, `npm run lint` and `npm run build`. For paid smoke tests use synthetic inputs only. Run `npm run test:live` to generate a synthetic answer WAV and sample report under /tmp. Install the test browser with `npx playwright install chromium --only-shell`. Start the production build with `npm start -- -p 3842`, then run `npm run test:browser` to exercise upload, microphone simulation, live inference and PDF download. No fake provider responses are used.
+Run `npm test`, `npm run check`, `npm run lint` and `npm run build`. For paid smoke tests use synthetic inputs only. Run `npm run test:live` to generate a synthetic answer WAV and sample report under /tmp. Download the [MediaPipe test portrait](https://storage.googleapis.com/mediapipe-assets/portrait.jpg) to `/tmp/rzportrait.jpg` for the simulated camera. Install the test browser with `npx playwright install chromium --only-shell`. Start the production build with `npm start -- -p 3842`, then run `npm run test:browser` to exercise upload, microphone simulation, live inference and PDF download. No fake provider responses are used.
+
+## Camera practice
+
+Enable the camera and look into the lens during the two-second lobby calibration. The browser runs [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker) with a [local model](https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task). Frames, landmarks and reminders stay in memory on the device. The camera stops on exit or interview completion.
+
+The app estimates changes in head and iris position relative to calibration. A three-second deviation shows one visual warning. Return for one second to reset. Tracking loss is reported separately. Warnings stop after four and never influence scoring or end a session. Lighting, glasses and camera placement affect accuracy. Use this only for practice.

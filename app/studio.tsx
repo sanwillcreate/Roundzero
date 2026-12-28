@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { fields, options, Config, Report, total } from "../lib/schema";
 import { consumption, extract, request } from "../lib/client";
+import { Camera } from "./camera";
 import { Session } from "../lib/session";
 const roles = [
   "Software Engineer",
@@ -61,6 +62,7 @@ function Wave({ session }: { session: Session }) {
   );
 }
 export default function Studio({ limit }: { limit: number }) {
+  const [cameraReady, setCameraReady] = useState(false);
   const [step, go] = useState("home"),
     [c, set] = useState(initial),
     [error, warn] = useState(""),
@@ -74,6 +76,7 @@ export default function Studio({ limit }: { limit: number }) {
   useEffect(() => () => s?.dispose(), [s]);
   function move(page: string) {
     warn("");
+    if (page === "lobby") setCameraReady(false);
     go(page);
     window.scrollTo(0, 0);
   }
@@ -139,13 +142,17 @@ export default function Studio({ limit }: { limit: number }) {
     setTimeout(() => URL.revokeObjectURL(a.href), 30000);
   }
   return (
-    <main>
+    <main className={step}>
       <header>
         <strong>
           <i /> RoundZero
         </strong>
         {step === "home" ? (
-          <small>Voice powered by Sarvam AI</small>
+          <nav>
+            <a href="#workflow">How it works</a>
+            <a href="#formats">Interview types</a>
+            <button onClick={() => move("setup")}>Get started ↗</button>
+          </nav>
         ) : (
           <button className="link" onClick={discard}>
             Discard data
@@ -155,30 +162,51 @@ export default function Studio({ limit }: { limit: number }) {
       {step === "home" && (
         <>
           <section className="hero">
-            <div>
-              <small>01 / Voice interview practice</small>
-              <h1>
-                The interview
-                <br />
-                before the <em>interview.</em>
-              </h1>
-              <p>
-                Practise out loud with an AI interviewer who listens, follows up
-                and gives you a plan for your next round.
-              </p>
-              <button onClick={() => move("setup")}>
-                Start a mock interview　↗
-              </button>
-            </div>
-            <article className="dark">
-              <small>Interview preview　 /　 05:00</small>
-              <div className="portrait">S</div>
-              <b>Shubh · AI interviewer</b>
-              <p>
-                “You mentioned a slower checkout. How did you isolate the
-                cause?”
-              </p>
+            <small>✳　AI voice interviews　 /　 Sarvam AI</small>
+            <h1>
+              The interview
+              <br />
+              before the <em>interview.</em>
+            </h1>
+            <p>
+              Practise out loud. Get follow-up questions shaped by your answers
+              and a plan for your next round.
+            </p>
+            <button onClick={() => move("setup")}>
+              Start a mock interview　↗
+            </button>
+            <article className="demo">
+              <div className="bar">
+                <b>●　Interview preview</b>
+                <span>05:00</span>
+              </div>
+              <div className="speaker">
+                <div className="avatar">S</div>
+                <div>
+                  <b>Shubh　 /　 AI interviewer</b>
+                  <p>
+                    “You mentioned a slower checkout. How did you isolate the
+                    cause?”
+                  </p>
+                </div>
+              </div>
+              <div className="sound" aria-hidden="true">
+                {Array.from({ length: 46 }, (_, i) => (
+                  <span
+                    key={i}
+                    style={{
+                      height:
+                        6 +
+                        Math.abs(Math.sin(i * 3.8) * Math.cos(i * 0.17)) * 36,
+                    }}
+                  />
+                ))}
+              </div>
             </article>
+          </section>
+          <section id="workflow">
+            <small>01 — 03　 /　 How it works</small>
+            <h2>From first question to feedback.</h2>
           </section>
           <section className="grid">
             <div>
@@ -203,7 +231,12 @@ export default function Studio({ limit }: { limit: number }) {
               </p>
             </div>
           </section>
-          <footer>{options.Format.join("　 /　 ")}</footer>
+          <footer id="formats">
+            <h2>Interview types</h2>
+            {options.Format.map((x) => (
+              <span key={x}>{x}</span>
+            ))}
+          </footer>
         </>
       )}
       {step === "setup" && (
@@ -310,6 +343,9 @@ export default function Studio({ limit }: { limit: number }) {
           </button>
         </form>
       )}
+      {(step === "lobby" || (step === "room" && s && !s.ending)) && (
+        <Camera live={step === "room"} ready={setCameraReady} />
+      )}
       {step === "lobby" && (
         <section className="narrow">
           <small>02 / Sound check</small>
@@ -374,6 +410,7 @@ export default function Studio({ limit }: { limit: number }) {
               </button>
             ) : (
               <button
+                disabled={!cameraReady}
                 onClick={() => {
                   move("room");
                   void s.ask();

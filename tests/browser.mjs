@@ -25,8 +25,26 @@ try {
     if (r.url().includes("/api/")) console.log(r.status(), r.url());
   });
   await page.addInitScript(
-    (base64) => {
-      navigator.mediaDevices.getUserMedia = async () => {
+    ({ base64, portrait }) => {
+      navigator.mediaDevices.getUserMedia = async (constraints) => {
+        if (constraints.video) {
+          const frame = document.createElement("canvas");
+          frame.width = 480;
+          frame.height = 600;
+          const image = new Image();
+          image.src = "data:image/jpeg;base64," + portrait;
+          await image.decode();
+          const stream = frame.captureStream(10);
+          const timer = setInterval(
+            () => frame.getContext("2d").drawImage(image, 0, 0, 480, 600),
+            100,
+          );
+          window.cameraTrack = stream.getVideoTracks()[0];
+          window.cameraTrack.addEventListener("ended", () =>
+            clearInterval(timer),
+          );
+          return stream;
+        }
         const ctx = new AudioContext(),
           out = ctx.createMediaStreamDestination();
         const source = ctx.createBufferSource();
@@ -39,7 +57,10 @@ try {
         return out.stream;
       };
     },
-    readFileSync("/tmp/roundzero-answer.wav", "base64"),
+    {
+      base64: readFileSync("/tmp/roundzero-answer.wav", "base64"),
+      portrait: readFileSync("/tmp/rzportrait.jpg", "base64"),
+    },
   );
   await page.goto(process.env.TEST_URL || "http://localhost:3842");
   await page.getByText("Start a mock interview").click();
@@ -57,6 +78,8 @@ try {
   );
   assert.match(await page.locator("textarea").nth(1).inputValue(), /Asha Rao/i);
   await page.getByText("Continue to lobby").click();
+  await page.getByText("Enable camera").click();
+  await page.getByText("Camera ready").waitFor({ timeout: 15000 });
   await page.locator("[type=checkbox]").check();
   await page.getByText("Test microphone").click();
   console.log("testing");
@@ -65,6 +88,10 @@ try {
   await page.waitForTimeout(5200);
   await page.getByText("End interview").click();
   await page.getByText("Preparation plan").waitFor();
+  assert.equal(
+    await page.evaluate(() => window.cameraTrack.readyState),
+    "ended",
+  );
   const download = page.waitForEvent("download");
   await page.getByText("Download PDF report").click();
   const file = await download;
