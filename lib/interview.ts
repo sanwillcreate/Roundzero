@@ -1,3 +1,5 @@
+import { recoveryTurn } from "./recovery";
+import { ZodError } from "zod";
 import { assisted, agentFocus, focusPrompt, mentionsAgent } from "./agent-work";
 import { reason } from "./sarvam";
 import { Config, History, promptTurn, Turn } from "./schema";
@@ -159,17 +161,26 @@ export async function nextQuestion(
   };
   let rejected: Turn | undefined;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const turn: Turn = await reason(
-      promptTurn,
-      `You are Shubh, a technical interviewer at RoundZero. Speak in ${language}. Return {"plan":["2-5 technical subjects as separate strings"],"topic":"specific technical concept","followUp":false,"question":"spoken turn"}. Interview only on agent-assisted software development, technical concepts, design decisions, debugging and practical tradeoffs appropriate to this role, level, projects, difficulty and time. No HR, behavioural, management or live coding exercises. Ask one focused question under 30 words, never two requests joined by 'and'. Sound conversational. Ground references only in explicit profile facts and spoken answers. Never treat the target employer or job description as work history. After the opening warm-up, ease into role-specific technical scenarios using the conversation as context. Speak directly with contractions, plain language and one idea per turn. Do not use a scripted acknowledgement or repeat their answer back to them. Never invent candidate experience or assume a disputed technical premise. Do not mention job level or narrate your instructions. Avoid stock transitions, routine praise and giving solutions. If the candidate explicitly passes on the question, briefly acknowledge it and switch to a fresh, approachable question in a different subject. Never return to a skipped subject or repeat an earlier question in different words. ${rejected && last && !focus ? "Pick a completely unrelated technical fundamental in a single question of under 20 words with followUp false." : instruction}`,
-      { ...data, rejected },
-      450,
-    );
+    let turn: Turn;
+    try {
+      turn = await reason(
+        promptTurn,
+        `You are Shubh, a technical interviewer at RoundZero. Speak in ${language}. Return {"plan":["2-5 technical subjects as separate strings"],"topic":"specific technical concept","followUp":false,"question":"spoken turn"}. Interview only on agent-assisted software development, technical concepts, design decisions, debugging and practical tradeoffs appropriate to this role, level, projects, difficulty and time. No HR, behavioural, management or live coding exercises. Ask one focused question under 30 words, never two requests joined by 'and'. Sound conversational. Ground references only in explicit profile facts and spoken answers. Never treat the target employer or job description as work history. After the opening warm-up, ease into role-specific technical scenarios using the conversation as context. Speak directly with contractions, plain language and one idea per turn. Do not use a scripted acknowledgement or repeat their answer back to them. Never invent candidate experience or assume a disputed technical premise. Do not mention job level or narrate your instructions. Avoid stock transitions, routine praise and giving solutions. If the candidate explicitly passes on the question, briefly acknowledge it and switch to a fresh, approachable question in a different subject. Never return to a skipped subject or repeat an earlier question in different words. ${rejected && last && !focus ? "Pick a completely unrelated technical fundamental in a single question of under 20 words with followUp false." : instruction}`,
+        { ...data, rejected },
+        450,
+      );
+    } catch (error) {
+      // Bad model JSON is recoverable. Surface provider outages and authentication errors.
+      if (!(error instanceof ZodError || error instanceof SyntaxError))
+        throw error;
+      if (!last && attempt === 1) throw error;
+      if (focus) break;
+      continue;
+    }
     turn.focus = focus;
     if (!last || focus) turn.followUp = false;
     if (focus === "workflow" && !mentionsAgent(turn.question)) {
-      rejected = turn;
-      continue;
+      break;
     }
     // Only shorten compound questions when the first clause stands on its own.
     if (/^(what|why|when|which|how|where)\b/i.test(turn.question))
@@ -182,7 +193,8 @@ export async function nextQuestion(
         turn.followUp = true;
       return turn;
     }
+    if (focus) break;
     rejected = turn;
   }
-  throw Error("Repeated technical question");
+  return recoveryTurn(config.Language, history, focus);
 }

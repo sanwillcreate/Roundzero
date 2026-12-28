@@ -219,3 +219,65 @@ test("balance agent decisions with engineering, then resume ordinary interviewin
   }
   assert.equal(agentFocus(h), undefined);
 });
+
+test("vibe coded answer continues to speech synthesis after invalid or repeated drafts", async (t) => {
+  const originalKey = process.env.SARVAM_API_KEY;
+  process.env.SARVAM_API_KEY = "unit-test";
+  t.after(() => {
+    if (originalKey === undefined) delete process.env.SARVAM_API_KEY;
+    else process.env.SARVAM_API_KEY = originalKey;
+  });
+  const opening = {
+    topic: "Project",
+    question: "How did you build it?",
+    answer: "It was vibe coded.",
+    plan: ["Project", "Testing"],
+  };
+  const drafts = [
+    "{",
+    JSON.stringify({ ...opening, question: "How did you build it?" }),
+    JSON.stringify({ ...opening, question: "Which framework did you use?" }),
+    JSON.stringify({ question: "What did the agent do?" }),
+  ];
+  let spoken = "";
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    if (url.endsWith("/text-to-speech")) {
+      spoken = JSON.parse(String(init.body)).text;
+      return Response.json({ audios: ["a".repeat(120)] });
+    }
+    return Response.json({
+      choices: [{ message: { content: drafts.shift() } }],
+    });
+  });
+  const settings = {
+    role: "Developer",
+    Language: "English",
+    Level: "Junior",
+    Minutes: "5",
+    Difficulty: "Moderate",
+    Format: "Technical interview",
+    company: "",
+    description: "",
+    profile: Object.fromEntries(fields.map((k) => [k, ""])),
+  };
+  for (let i = 0; i < 4; i++) {
+    const response = await POST(
+      new Request("http://localhost/api/session", {
+        method: "POST",
+        body: JSON.stringify({
+          action: "next",
+          config: settings,
+          remaining: 220,
+          history: [opening],
+        }),
+      }),
+    );
+    assert.equal(response.status, 200);
+    const { turn } = await response.json();
+    assert.equal(turn.focus, "workflow");
+    assert.match(turn.question, /agent/i);
+    assert.equal(spoken, turn.question);
+    assert.notEqual(turn.question, opening.question);
+  }
+  assert.equal(drafts.length, 0);
+});
