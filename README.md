@@ -14,7 +14,7 @@ For Vercel, import the private repository as a Next.js project, configure both v
 - Web Audio captures 16 kHz PCM. An AudioWorklet maintains pre-roll, segments long answers at 25 seconds and ends turns after about 1.65 seconds of quiet. Microphone input is gated during playback. Use Interrupt for manual barge-in. Captions show the interviewer. This is half-duplex REST, with network latency between turns. Managed agents and WebSockets are available, but this implementation keeps control of question history and scoring without a persistent server connection.
 - The session controller stores turns in memory. The server uses Saaras v4, Sarvam 105B Conversations and Bulbul v4 Flash. JSON outputs are checked with Zod. Each session is limited to 20 answers. Earlier answers are shortened for planning. Evaluation uses full submitted answers up to 5,000 characters each. The transcript covers completed Q&A, excluding the closing message.
 - Scoring uses equally weighted applicable categories. 0–24 missing or incorrect, 25–49 partial, 50–74 correct core with gaps, 75–89 clear and supported, 90–100 nuanced and precise. Feedback can be wrong. Verify suggested answers before using them. Never use scores for hiring.
-- PDFKit embeds Noto Sans Devanagari under the included OFL. Reports are streamed back as downloadable PDF bytes. Discard reloads the tab. No app database, audio archive or transcript logging. Provider retention policies still apply. Treat all user fields as untrusted. Prompt isolation reduces injection risk but cannot eliminate it.
+- PDFKit embeds Fraunces, DM Sans and Noto Sans Devanagari under the included OFL. Reports are streamed back as downloadable PDF bytes. Discard reloads the tab. No app database, audio archive or transcript logging. Provider retention policies still apply. Treat all user fields as untrusted. Prompt isolation reduces injection risk but cannot eliminate it.
 
 ## Cost and verification
 
@@ -30,7 +30,7 @@ Run `npm test`, `npm run check`, `npm run lint` and `npm run build`. For paid sm
 
 ## Camera practice
 
-Enable the camera and look into the lens during the two-second lobby calibration. The browser runs [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker) with a [local model](https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task). Frames, landmarks and reminders stay in memory on the device. The camera stops on exit or interview completion.
+Enable the camera and look into the lens during the two-second mic check calibration. The browser runs [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker) with a [local model](https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task). Frames, landmarks and reminders stay in memory on the device. The camera stops on exit or interview completion.
 
 The app estimates changes in head and iris position relative to calibration. A three-second deviation shows one visual warning. Return for one second to reset. Tracking loss is reported separately. Warnings stop after four and never influence scoring or end a session. Lighting, glasses and camera placement affect accuracy. Use this only for practice.
 
@@ -42,3 +42,10 @@ Run `node --env-file=.env.local --import tsx tests/transition.ts` for a paid, sy
 Spoken responses, including uncertainty, remain in the transcript for evaluation.
 
 When candidates describe using coding agents, the interviewer alternates questions about directing and verifying agent work with practical engineering scenarios. After up to three such pairs it returns to ordinary adaptive questioning. A spoken pass still moves the conversation on. The evaluator considers the decisions demonstrated, without scoring the choice to use agents. Run `node --env-file=.env.local --import tsx tests/agents.ts` for the paid synthetic Codex and Claude conversation test.
+
+
+## Interface checks
+
+The guided setup retains choices in this tab across Your role, Your background and Mic check. The optional three-second playback stays local. Choose a technical role or type a custom one. Interview delivery and scoring use the existing Sarvam pipeline.
+
+For local browser testing, install Playwright WebKit with `npx playwright install webkit`. Run `TEST_URL=http://localhost:3842 node tests/layout.mjs` for Chromium and WebKit layout and keyboard checks. Use `BROWSER=webkit npm run test:browser` for the additional live run with the same synthetic fixtures. The WebKit build is separate from Apple's Safari app.
