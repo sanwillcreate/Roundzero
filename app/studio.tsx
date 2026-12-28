@@ -162,7 +162,7 @@ export default function Studio({ limit }: { limit: number }) {
       {step === "home" && (
         <>
           <section className="hero">
-            <small>✳　Technical interviews　 /　 Sarvam AI</small>
+            <small>Technical interviews</small>
             <h1>
               The interview
               <br />
@@ -183,7 +183,7 @@ export default function Studio({ limit }: { limit: number }) {
               <div className="speaker">
                 <div className="avatar">S</div>
                 <div>
-                  <b>Shubh　 /　 AI interviewer</b>
+                  <b>Shubh　 /　 Interviewer</b>
                   <p>
                     “You mentioned a slower checkout. How did you isolate the
                     cause?”
