@@ -1,22 +1,13 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { fields, options, Config, Report, total } from "../lib/schema";
-import { consumption, extract, request } from "../lib/client";
+import { fields, Config, Report } from "../lib/schema";
+import { extract, request } from "../lib/client";
+import { Brand, Shubh } from "./identity";
+import { Role, Progress, Background } from "./setup";
+import { Landing } from "./landing";
+import { Results } from "./results";
 import { Camera } from "./camera";
 import { Session } from "../lib/session";
-const roles = [
-  "Software Engineer",
-  "Frontend Developer",
-  "Backend Developer",
-  "AI/ML Engineer",
-  "Product Manager",
-  "UI/UX Designer",
-  "Data Analyst",
-  "Business Analyst",
-  "Marketing Associate",
-  "Sales Executive",
-  "Other",
-];
 const initial: Config = {
   role: "",
   company: "",
@@ -40,11 +31,19 @@ function Wave({ session }: { session: Session }) {
       ctx = canvas.getContext("2d")!,
       meter = session.voice.meter;
     const samples = new Uint8Array(meter.fftSize);
-    let frame = 0;
+    let frame = 0,
+      last = 0;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
     function draw() {
+      const now = performance.now();
+      if (reduce.matches && now - last < 250) {
+        frame = requestAnimationFrame(draw);
+        return;
+      }
+      last = now;
       meter.getByteTimeDomainData(samples);
       ctx.clearRect(0, 0, 480, 96);
-      ctx.fillStyle = "#a7f6bf";
+      ctx.fillStyle = "#d4fa69";
       for (let i = 0; i < 60; i++) {
         const height = Math.min(
           92,
@@ -74,9 +73,27 @@ export default function Studio({ limit }: { limit: number }) {
   const [s, setSession] = useState<Session | null>(null);
   const update = () => refresh((n) => n + 1);
   useEffect(() => () => s?.dispose(), [s]);
+  const [filename, setFile] = useState("");
+  const [sample, setSample] = useState("");
+  const change = (v: Partial<Config>) => set((prev) => ({ ...prev, ...v }));
+  const upload = (file: File) =>
+    task("Reading resume…", async () => {
+      const profile = await request<Config["profile"]>({
+        action: "resume",
+        text: await extract(file),
+      });
+      change({ profile });
+      setFile(file.name);
+    });
+  useEffect(() => {
+    if (step !== "home")
+      document
+        .querySelector<HTMLElement>("#pageTitle")
+        ?.focus({ preventScroll: true });
+  }, [step]);
   function move(page: string) {
     warn("");
-    if (page === "lobby") setCameraReady(false);
+    if (page === "check") setCameraReady(false);
     go(page);
     window.scrollTo(0, 0);
   }
@@ -141,231 +158,207 @@ export default function Studio({ limit }: { limit: number }) {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 30000);
   }
+  async function playback() {
+    const stream = s?.voice.stream;
+    if (!stream || !window.MediaRecorder)
+      throw Error(
+        "Playback is unavailable in this browser. Use the meter to check your input.",
+      );
+    const recorder = new MediaRecorder(stream);
+    const chunks: Blob[] = [];
+    const player = new Audio();
+    let url = "";
+    try {
+      await new Promise<void>((resolve, reject) => {
+        recorder.ondataavailable = (e) => chunks.push(e.data);
+        recorder.onerror = () => reject(Error("Could not record the sample."));
+        recorder.onstop = () => resolve();
+        recorder.start();
+        setSample("Speak now. Recording three seconds…");
+        setTimeout(() => {
+          if (recorder.state === "recording") recorder.stop();
+        }, 3000);
+      });
+      url = URL.createObjectURL(new Blob(chunks, { type: recorder.mimeType }));
+      player.src = url;
+      setSample("Playing your sample…");
+      await new Promise<void>((resolve, reject) => {
+        player.onended = () => resolve();
+        player.onerror = () =>
+          reject(Error("Playback failed. Check your audio output."));
+        player.play().catch(reject);
+      });
+    } finally {
+      player.pause();
+      if (url) URL.revokeObjectURL(url);
+      setSample("");
+    }
+  }
+  const setup = ["role", "background", "check"].includes(step);
+  function back() {
+    if (step === "check") {
+      s?.dispose();
+      setSession(null);
+      agree(false);
+    }
+    move(
+      step === "check" ? "background" : step === "background" ? "role" : "home",
+    );
+  }
   return (
     <main className={step}>
-      <header>
-        <strong>
-          <i /> RoundZero
-        </strong>
+      <header className="wrap spread">
+        <Brand />
         {step === "home" ? (
           <nav>
             <a href="#workflow">How it works</a>
-
-            <button onClick={() => move("setup")}>Get started ↗</button>
+            <a href="#assessment">Assessment</a>
+            <button onClick={() => move("role")}>Start practising</button>
           </nav>
         ) : (
-          <button className="link" onClick={discard}>
+          <button className="plain" onClick={discard}>
             Discard data
           </button>
         )}
       </header>
-      {step === "home" && (
-        <>
-          <section className="hero">
-            <small>Technical interviews</small>
-            <h1>
-              The interview
-              <br />
-              before the <em>interview.</em>
-            </h1>
-            <p>
-              Practise out loud. Get follow-up questions shaped by your answers
-              and a plan for your next round.
-            </p>
-            <button onClick={() => move("setup")}>
-              Start a mock interview　↗
-            </button>
-            <article className="demo">
-              <div className="bar">
-                <b>●　Interview preview</b>
-                <span>05:00</span>
-              </div>
-              <div className="speaker">
-                <div className="avatar">S</div>
-                <div>
-                  <b>Shubh　 /　 Interviewer</b>
-                  <p>
-                    “You mentioned a slower checkout. How did you isolate the
-                    cause?”
-                  </p>
-                </div>
-              </div>
-              <div className="sound" aria-hidden="true">
-                {Array.from({ length: 46 }, (_, i) => (
-                  <span
-                    key={i}
-                    style={{
-                      height:
-                        6 +
-                        Math.abs(Math.sin(i * 3.8) * Math.cos(i * 0.17)) * 36,
-                    }}
-                  />
-                ))}
-              </div>
-            </article>
-          </section>
-          <section id="workflow">
-            <small>01 — 03　 /　 How it works</small>
-            <h2>From first question to feedback.</h2>
-          </section>
-          <section className="grid">
-            <div>
-              <small>01 / Prepare</small>
-              <h2>Bring your experience.</h2>
-              <p>
-                Choose your role and add a resume if you’d like to discuss
-                specific projects.
-              </p>
-            </div>
-            <div>
-              <small>02 / Speak</small>
-              <h2>Follow the conversation.</h2>
-              <p>Spend 5–20 minutes answering in English, Hindi or Hinglish.</p>
-            </div>
-            <div>
-              <small>03 / Review</small>
-              <h2>See what to refine.</h2>
-              <p>
-                Sample feedback · You described the fix. Add the latency
-                measurement that confirmed it worked.
-              </p>
-            </div>
-          </section>
-        </>
-      )}
-      {step === "setup" && (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            move("lobby");
-          }}
-        >
-          <small>01 / Technical interview</small>
-          <h2>What are you preparing for?</h2>
-          <label>
-            Target role
-            <input
-              list="roles"
-              required
-              minLength={2}
-              maxLength={100}
-              value={c.role}
-              placeholder="Select or type your own role"
-              onChange={(e) => set({ ...c, role: e.target.value })}
-            />
-          </label>
-          <datalist id="roles">
-            {roles.map((r) => (
-              <option key={r}>{r}</option>
-            ))}
-          </datalist>
-          <div className="pair">
-            {(Object.keys(options) as (keyof typeof options)[]).map((k) => (
-              <label key={k}>
-                {k}
-                <select
-                  value={c[k]}
-                  onChange={(e) => set({ ...c, [k]: e.target.value })}
-                >
-                  {options[k]
-                    .filter((x) => k !== "Minutes" || +x <= limit)
-                    .map((v) => (
-                      <option key={v}>{v}</option>
-                    ))}
-                </select>
-              </label>
-            ))}
-            <label>
-              Company · optional
-              <input
-                value={c.company}
-                maxLength={100}
-                onChange={(e) => set({ ...c, company: e.target.value })}
-              />
-            </label>
-          </div>
-          <label>
-            Job description · optional
-            <textarea
-              maxLength={3000}
-              value={c.description}
-              onChange={(e) => set({ ...c, description: e.target.value })}
-            />
-          </label>
-          <details>
-            <summary>Resume or manual profile · optional</summary>
-            <p>
-              Choosing a PDF sends extracted text to Sarvam for structuring. The
-              file stays in your browser. Review or correct the fields below.
-            </p>
-            <input
-              disabled={!!busy}
-              aria-label="Resume PDF"
-              type="file"
-              accept="application/pdf"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file)
-                  void task("Reading resume…", async () => {
-                    const profile = await request<Config["profile"]>({
-                      action: "resume",
-                      text: await extract(file),
-                    });
-                    set((prev) => ({ ...prev, profile }));
-                  });
+      {step === "home" && <Landing start={() => move("role")} />}
+      {setup && (
+        <div className="wizard">
+          <Progress step={step} />
+          <h1 id="pageTitle" tabIndex={-1}>
+            {step === "role"
+              ? "What's your next round?"
+              : step === "background"
+                ? "Make it personal."
+                : "Ready when you are."}
+          </h1>
+          {step !== "check" && (
+            <form
+              key={step}
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!busy && c.role.trim().length >= 2)
+                  move(step === "role" ? "background" : "check");
               }}
-            />
-            {fields.map((k) => (
-              <label key={k}>
-                {k}
-                <textarea
-                  rows={2}
-                  maxLength={1200}
-                  value={c.profile[k]}
-                  onChange={(e) =>
-                    set({
-                      ...c,
-                      profile: { ...c.profile, [k]: e.target.value },
-                    })
-                  }
+            >
+              {step === "role" ? (
+                <Role c={c} change={change} />
+              ) : (
+                <Background
+                  {...{ c, change, limit, filename, upload }}
+                  busy={!!busy}
                 />
-              </label>
-            ))}
-          </details>
-          <button disabled={!!busy || c.role.trim().length < 2}>
-            Continue to lobby　→
-          </button>
-        </form>
+              )}
+              <div className="spread bottom">
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={back}
+                  disabled={!!busy}
+                >
+                  Back
+                </button>
+                <button disabled={!!busy || c.role.trim().length < 2}>
+                  {step === "role" ? "Continue" : "Continue to mic check"}
+                </button>
+              </div>
+            </form>
+          )}
+          {step === "check" && (
+            <section className="config">
+              <b>
+                {c.role}
+                {c.company && " at " + c.company}
+              </b>
+              <p>
+                {[
+                  c.Level,
+                  c.Format,
+                  c.Difficulty,
+                  c.Language,
+                  c.Minutes + " min",
+                ].join(" · ")}
+              </p>
+            </section>
+          )}
+        </div>
       )}
-      {(step === "lobby" || (step === "room" && s && !s.ending)) && (
-        <Camera live={step === "room"} ready={setCameraReady} />
+      {(step === "check" || step === "room") && (
+        <div className="devices">
+          {step === "room" && s && (
+            <section className="call">
+              <div className="spread strip">
+                <b id="pageTitle" tabIndex={-1}>
+                  {c.role}
+                </b>
+                <time aria-label="Time remaining">
+                  {clock(Math.max(0, +c.Minutes * 60 - s.elapsed))}
+                </time>
+              </div>
+              <div className="stage">
+                <Shubh />
+              </div>
+              <article className="callInfo">
+                <div className="spread">
+                  <b>
+                    Shubh <span>AI interviewer</span>
+                  </b>
+                  <strong data-state={s.status} role="status">
+                    {s.status}
+                    {s.voice.muted && !s.ending ? " · Muted" : ""}
+                  </strong>
+                </div>
+                <Wave session={s} />
+                {cc && <p aria-live="polite">{s.turn?.question}</p>}
+              </article>
+            </section>
+          )}
+          {(step === "check" || !s?.ending) && (
+            <Camera
+              key="camera"
+              live={step === "room"}
+              ready={setCameraReady}
+            />
+          )}
+          {step === "check" && (
+            <section className="micro">
+              <b>Microphone</b>
+              <p>
+                Speak to check the level. You can record and replay a
+                three-second sample on this device.
+              </p>
+              {s && (
+                <div className="meter">
+                  <Wave session={s} />
+                </div>
+              )}
+              {s?.status === "Ready" ? (
+                <button
+                  className="secondary"
+                  disabled={!!busy}
+                  onClick={() => task("Testing audio…", playback)}
+                >
+                  Record and play back
+                </button>
+              ) : (
+                <button
+                  disabled={!consent || !!busy}
+                  onClick={() => task("Checking microphone…", test)}
+                >
+                  Test microphone
+                </button>
+              )}
+            </section>
+          )}
+        </div>
       )}
-      {step === "lobby" && (
-        <section className="narrow">
-          <small>02 / Sound check</small>
-          <h2>Meet Shubh, your AI interviewer.</h2>
-          <p>
-            {[
-              c.role,
-              c.company,
-              c.Level,
-              c.Format,
-              c.Difficulty,
-              c.Language,
-              c.Minutes + " min",
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-          <p>
-            Wear headphones. Speak when you see Listening. A short pause submits
-            your answer. We’ll start with your project experience. If you’re
-            unsure, just say so and Shubh will move on.
-          </p>
-          <label>
+      {step === "check" && (
+        <div className="wizard">
+          <label className="consent">
             <input
               type="checkbox"
               checked={consent}
+              disabled={!!busy}
               onChange={(e) => {
                 agree(e.target.checked);
                 if (!e.target.checked) {
@@ -373,76 +366,55 @@ export default function Studio({ limit }: { limit: number }) {
                   setSession(null);
                 }
               }}
-            />{" "}
-            I consent to microphone capture and processing of my answers,
-            profile and transcript by RoundZero and Sarvam. The mic test is
-            local. RoundZero keeps no recordings or saved sessions. Discard
-            clears this tab.
+            />
+            I allow microphone capture and processing of my profile, answers and
+            transcript by RoundZero and Sarvam. RoundZero keeps no recordings or
+            saved sessions.
           </label>
-          {s && (
-            <article className="dark">
-              <Wave session={s} />
-              Speak to check the meter.
-            </article>
-          )}
-          <div className="row">
-            <button
-              className="link"
-              onClick={() => {
-                s?.dispose();
-                setSession(null);
-                move("setup");
-              }}
-            >
-              Edit setup
+          <p>
+            Shubh will start with your projects. Speak when you see Listening.
+            Pause to submit an answer, or say “I don’t know” to move on.
+          </p>
+          <div className="spread bottom">
+            <button className="secondary" disabled={!!busy} onClick={back}>
+              Back
             </button>
-            {!s || s.status !== "Ready" ? (
-              <button
-                disabled={!consent || !!busy}
-                onClick={() => task("Checking microphone…", test)}
-              >
-                Test microphone
-              </button>
-            ) : (
-              <button
-                disabled={!cameraReady}
-                onClick={() => {
+            <button
+              disabled={
+                !cameraReady || !consent || s?.status !== "Ready" || !!busy
+              }
+              onClick={() => {
+                if (s) {
                   move("room");
                   void s.ask();
-                }}
-              >
-                Start interview
-              </button>
-            )}
+                }
+              }}
+            >
+              Start interview
+            </button>
           </div>
-        </section>
+          <small role="status">
+            {!consent
+              ? "Confirm consent to test your microphone."
+              : s?.status !== "Ready"
+                ? "Test your microphone to continue."
+                : !cameraReady
+                  ? "Complete the camera check to start."
+                  : "Camera and microphone ready."}
+          </small>
+        </div>
       )}
       {step === "room" && s && (
-        <section className="room">
-          <div className="row">
-            <b>
-              {c.role} / {c.Format}
-            </b>
-            <b>{clock(Math.max(0, +c.Minutes * 60 - s.elapsed))}</b>
-          </div>
-          <article className="dark">
-            <div className="portrait">S</div>
-            <h2>Shubh</h2>
-            <small aria-live="polite">
-              {s.status}
-              {s.voice.muted && !s.ending ? " · Muted" : ""}
-            </small>
-            <Wave session={s} />
-            {cc && <p aria-live="polite">{s.turn?.question}</p>}
-          </article>
+        <section className="controls">
           {s.error && (
             <p role="alert">
               {s.error} <button onClick={s.retry}>Retry</button>
             </p>
           )}
           {!s.ending && (
-            <div className="row">
+            <div className="actions">
               <button
+                aria-pressed={s.voice.muted}
                 onClick={() => {
                   s.voice.mute(!s.voice.muted);
                   update();
@@ -451,19 +423,24 @@ export default function Studio({ limit }: { limit: number }) {
                 {s.voice.muted ? "Unmute" : "Mute"}
               </button>
               <button
-                className="link"
+                className="secondary"
                 aria-pressed={cc}
                 onClick={() => captions(!cc)}
               >
                 Captions {cc ? "on" : "off"}
               </button>
               {s.status === "Speaking" && (
-                <button onClick={() => s.voice.source?.stop()}>
+                <button
+                  className="secondary"
+                  onClick={() => s.voice.source?.stop()}
+                >
                   Interrupt
                 </button>
               )}
               {s.voice.listening && (
-                <button onClick={() => s.voice.finish()}>Finish answer</button>
+                <button className="secondary" onClick={() => s.voice.finish()}>
+                  Finish answer
+                </button>
               )}
               <button className="end" onClick={() => s.end()}>
                 End interview
@@ -476,89 +453,30 @@ export default function Studio({ limit }: { limit: number }) {
         </section>
       )}
       {step === "results" && report && s && (
-        <section className="narrow">
-          <small>
-            Practice assessment / {clock(s.elapsed)} · {c.role}
-          </small>
-          <h1>
-            {total(report)}
-            <em> / 100</em>
-          </h1>
-          <p>{report.summary}</p>
-          <div className="row">
-            <button
-              disabled={!!busy}
-              onClick={() => task("Preparing PDF…", download)}
-            >
-              Download PDF report ↓
-            </button>
-            <button
-              className="link"
-              onClick={() => {
-                s.dispose();
-                setSession(null);
-                show(undefined);
-                agree(false);
-                move("setup");
-              }}
-            >
-              Start another interview
-            </button>
-          </div>
-          <h2>Performance</h2>
-          {report.scores.map((v, i) => (
-            <div key={i}>
-              <b>
-                {v.category} · {v.score}
-              </b>
-              <progress value={v.score} max={100} />
-              <p>{v.reason}</p>
-            </div>
-          ))}
-          <h2>Answer review</h2>
-          {report.reviews.map((v, i) => (
-            <details key={i}>
-              <summary>
-                {i + 1}. {s.history[i].question} · {v.rating}
-              </summary>
-              <p>{s.history[i].answer}</p>
-              <blockquote>“{v.quote}”</blockquote>
-              <b>Strength</b>
-              <p>{v.strength}</p>
-              <b>To improve</b>
-              <p>{v.gap}</p>
-              <b>Suggested answer · verify every detail before using</b>
-              <p>{v.better}</p>
-            </details>
-          ))}
-          <h2>Preparation plan</h2>
-          {report.reviews.map((v, i) => (
-            <p key={i}>
-              Q{i + 1} · {v.practice}
-            </p>
-          ))}
-          <details>
-            <summary>Interview transcript</summary>
-            {s.history.map((v, i) => (
-              <div key={i}>
-                <b>Shubh · {v.question}</b>
-                <p>You · {v.answer}</p>
-              </div>
-            ))}
-          </details>
-          <p>
-            Tab usage · {Math.ceil(consumption.seconds)} seconds sent ·{" "}
-            {consumption.characters} speech characters · {consumption.tokens}{" "}
-            reported tokens
-          </p>
-          <p>
-            AI-generated practice assessment. Categories have equal weight. This
-            is not a validated hiring decision.
-          </p>
-        </section>
+        <Results
+          s={s}
+          report={report}
+          time={clock(s.elapsed)}
+          busy={!!busy}
+          download={() => task("Preparing PDF…", download)}
+          again={() => {
+            s.dispose();
+            setSession(null);
+            show(undefined);
+            agree(false);
+            move("role");
+          }}
+        />
       )}
-      {busy && <aside role="status">{busy}</aside>}
-      {error && <aside role="alert">{error}</aside>}
+      {busy && <aside role="status">{sample || busy}</aside>}
+      {error && (
+        <aside role="alert">
+          {error}
+          <button className="secondary" onClick={() => warn("")}>
+            Dismiss
+          </button>
+        </aside>
+      )}
     </main>
   );
 }
