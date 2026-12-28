@@ -359,7 +359,8 @@ export default function Studio({ limit }: { limit: number }) {
           </p>
           <p>
             Wear headphones. Speak when you see Listening. A short pause submits
-            your answer. Say “I don’t know” or “skip” to move to a new topic.
+            your answer. We’ll start with your project experience. If you’re
+            unsure, just say so and Shubh will move on.
           </p>
           <label>
             <input
@@ -462,14 +463,7 @@ export default function Studio({ limit }: { limit: number }) {
                 </button>
               )}
               {s.voice.listening && (
-                <>
-                  <button className="link" onClick={() => s.skip()}>
-                    Skip question
-                  </button>
-                  <button onClick={() => s.voice.finish()}>
-                    Finish answer
-                  </button>
-                </>
+                <button onClick={() => s.voice.finish()}>Finish answer</button>
               )}
               <button className="end" onClick={() => s.end()}>
                 End interview

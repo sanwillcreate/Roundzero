@@ -76,12 +76,6 @@ export class Session {
     this.voice.listening = true;
     this.set("Listening");
   }
-  skip() {
-    if (!this.voice.listening || !this.turn || this.ending) return;
-    this.chunks = [];
-    this.words = ["[Skipped]"];
-    this.voice.flush(true, true);
-  }
   async transcribe() {
     this.set("Transcribing");
     try {
@@ -152,7 +146,7 @@ export class Session {
     }
     this.voice.close();
     if (this.stopped) return;
-    if (!this.history.some((t) => t.answer !== "[Skipped]")) {
+    if (!this.history.length) {
       this.set("No answers recorded");
       return;
     }

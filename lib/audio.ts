@@ -83,9 +83,9 @@ export class Voice {
       else if (this.frames >= 400000) this.flush(false);
     };
   }
-  flush(last: boolean, discard = false) {
+  flush(last: boolean) {
     const blob =
-      !discard && this.active && this.frames
+      this.active && this.frames
         ? wav(this.parts, this.context.sampleRate)
         : null;
     this.parts = [];

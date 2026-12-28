@@ -59,7 +59,7 @@ export const report = z.object({
   reviews: z
     .array(
       z.object({
-        rating: z.enum(["Strong", "Developing", "Needs work", "Skipped"]),
+        rating: z.enum(["Strong", "Developing", "Needs work"]),
         quote: line,
         strength: line,
         gap: line,

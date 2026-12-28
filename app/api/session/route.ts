@@ -101,10 +101,10 @@ async function handle(req: Request) {
     if (!h.length) {
       const cue =
         c.Language === "English"
-          ? "Please look into the camera while we talk. "
+          ? "Hi, I’m Shubh. Good to meet you! Please look into the camera as we talk. "
           : c.Language === "Hindi"
-            ? "कृपया बातचीत के दौरान कैमरे की ओर देखें। "
-            : "Interview के दौरान please camera की तरफ़ देखिए। ";
+            ? "नमस्ते, मैं शुभ हूँ। कृपया बातचीत के दौरान कैमरे की ओर देखें। "
+            : "Hi, मैं शुभ हूँ। Interview के दौरान please camera की तरफ़ देखिए। ";
       turn.question = cue + turn.question;
     }
     return Response.json({

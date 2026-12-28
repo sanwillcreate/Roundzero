@@ -21,7 +21,7 @@ async function run() {
       plan: ["Database indexing", "API design", "Caching"],
     },
   ];
-  for (const answer of ["[Skipped]", "I am not sure about that either.", ""]) {
+  for (const answer of ["I don’t know", "I am not sure about that either.", ""]) {
     const turn = await nextQuestion(c, history, 200);
     console.log(turn.topic, turn.question);
     assert.ok(!turn.followUp);

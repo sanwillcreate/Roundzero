@@ -36,7 +36,7 @@ The app estimates changes in head and iris position relative to calibration. A t
 
 ## Technical interview flow
 
-All sessions are oral technical interviews. Say “I don’t know” or “skip” to change subjects. The Skip question button discards the current unsent recording and records [Skipped] for review. A substantive answer can receive one deeper probe. The planner checks earlier topics and question wording before speech synthesis, with one regeneration attempt if a draft repeats. These checks are heuristic and cannot detect every paraphrase.
+All sessions are oral technical interviews. Say “I don’t know” or “skip” to change subjects. The opening one or two turns explore an actual project or prior company contribution. Speech-only pronunciation aliases leave technical spellings intact in reports and captions. A substantive answer can receive one deeper probe. The planner checks earlier topics and question wording before speech synthesis, with one regeneration attempt if a draft repeats. These checks are heuristic and cannot detect every paraphrase.
 
 Run `node --env-file=.env.local --import tsx tests/transition.ts` for a paid, synthetic test of consecutive passes.
-Manual skips remain visible in the report and are excluded from scores. If every question is manually skipped there is no assessment. Spoken responses, including uncertainty, remain in the transcript for evaluation.
+Spoken responses, including uncertainty, remain in the transcript for evaluation.

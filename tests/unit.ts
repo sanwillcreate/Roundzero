@@ -84,11 +84,11 @@ test("only technical interviews can be submitted", () => {
     true,
   );
 });
-test("spoken and manual passes retire the current topic", () => {
+test("spoken passes retire the current topic", () => {
   for (const answer of [
     "I don’t know",
     "Skip this please",
-    "[Skipped]",
+    "I don’t know",
     "मुझे नहीं पता",
     "Mujhe pata nahi hai",
     "Can we move on?",
@@ -144,4 +144,44 @@ test("never credit a skipped answer with a made-up project", () => {
     ),
     false,
   );
+});
+import { spokenText } from "../lib/pronunciation";
+import { openingInstruction } from "../lib/interview";
+test("technical speech aliases preserve unrelated words", () => {
+  assert.equal(
+    spokenText("Web3, WEB 3.0, W E B 3, web-three."),
+    "web three, web three, web three, web three.",
+  );
+  assert.equal(
+    spokenText("Web30 with Node.js and K8s"),
+    "Web30 with node jay ess and Kubernetes",
+  );
+});
+test("start with prior work, then projects, with an open invitation if no resume", () => {
+  const c = config.parse({
+    role: "Backend Developer",
+    Level: "Junior",
+    Minutes: "5",
+    Difficulty: "Moderate",
+    Format: "Technical interview",
+    Language: "English",
+    profile: Object.fromEntries(fields.map((k) => [k, ""])),
+    company: "TargetCo",
+    description: "",
+  });
+  assert.match(openingInstruction(c), /personal or course project/);
+  c.profile.Projects = "Example project";
+  assert.match(openingInstruction(c), /from Projects/);
+  c.profile.Internships = "Example internship";
+  assert.match(openingInstruction(c), /employer or internship/);
+  assert.equal(declined("I don't have any projects yet"), true);
+});
+test("a short project name can lead into a contribution question", () => {
+  const opening = {
+    ...previous,
+    question: "Which project did you enjoy most?",
+    answer: "Streamline",
+  };
+  assert.equal(mustMove([opening]), false);
+  assert.equal(mustMove([{ ...opening, answer: "I don't know" }]), true);
 });

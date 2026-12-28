@@ -1,3 +1,4 @@
+import { spokenText } from "./pronunciation";
 import { AsyncLocalStorage } from "node:async_hooks";
 export const usage = new AsyncLocalStorage<{
   tokens: number;
@@ -57,7 +58,8 @@ export async function reason<T>(
     JSON.parse(raw.trim().replace(/^\x60{3}(json)?|\x60{3}$/gi, "")),
   );
 }
-export async function speak(text: string, language: string) {
+export async function speak(original: string, language: string) {
+  const text = spokenText(original);
   const result = await call("text-to-speech", {
     model: "bulbul:v4-flash",
     text,
