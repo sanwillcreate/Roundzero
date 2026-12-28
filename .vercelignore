@@ -1,0 +1,9 @@
+.env
+.env.*
+.next
+node_modules
+.vercel
+*.log
+*.tsbuildinfo
+public/pdf.worker.min.mjs
+public/vision
